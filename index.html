@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ガチャRPG PRO</title>
+
+<style>
+
+body{
+margin:0;
+font-family:sans-serif;
+background:linear-gradient(#141e30,#243b55);
+color:white;
+text-align:center;
+}
+
+h1{
+margin:10px;
+}
+
+#battle{
+width:900px;
+height:420px;
+margin:auto;
+background:#111;
+border-radius:20px;
+position:relative;
+overflow:hidden;
+}
+
+.player{
+position:absolute;
+bottom:60px;
+left:150px;
+width:120px;
+transition:0.3s;
+}
+
+.enemy{
+position:absolute;
+bottom:60px;
+right:150px;
+width:140px;
+}
+
+.attack{
+transform:translateX(140px);
+}
+
+.effect{
+position:absolute;
+width:120px;
+height:120px;
+background:radial-gradient(yellow,red,transparent);
+border-radius:50%;
+animation:boom 0.4s forwards;
+}
+
+@keyframes boom{
+0%{transform:scale(0.5);opacity:1;}
+100%{transform:scale(2);opacity:0;}
+}
+
+button{
+padding:10px 20px;
+margin:5px;
+border:none;
+border-radius:10px;
+background:gold;
+font-size:16px;
+cursor:pointer;
+}
+
+.panel{
+margin-top:10px;
+}
+
+.bar{
+width:250px;
+height:16px;
+background:#444;
+border-radius:10px;
+margin:auto;
+overflow:hidden;
+}
+
+.hp{
+height:100%;
+background:lime;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🎰 ガチャRPG PRO</h1>
+
+<div class="panel">
+
+<button onclick="gacha()">ガチャ</button>
+<button onclick="ten()">10連</button>
+<button onclick="attack()">攻撃</button>
+<button onclick="skill()">スキル</button>
+
+</div>
+
+<div id="battle">
+
+<img id="player" class="player">
+<img id="enemy" class="enemy">
+
+</div>
+
+<div>
+
+プレイヤーHP
+<div class="bar"><div id="php" class="hp"></div></div>
+
+敵HP
+<div class="bar"><div id="ehp" class="hp"></div></div>
+
+</div>
+
+<div id="stage"></div>
+<div id="log"></div>
+
+<script>
+
+const chars=[
+
+{
+name:"勇者",
+atk:22,
+skill:40,
+img:`data:image/svg+xml,
+<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>
+<rect width='120' height='120' fill='blue'/>
+<circle cx='60' cy='40' r='20' fill='peachpuff'/>
+<rect x='45' y='60' width='30' height='40' fill='white'/>
+</svg>`
+},
+
+{
+name:"魔法使い",
+atk:18,
+skill:50,
+img:`data:image/svg+xml,
+<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>
+<rect width='120' height='120' fill='purple'/>
+<circle cx='60' cy='40' r='20' fill='peachpuff'/>
+<polygon points='60,10 80,40 40,40' fill='black'/>
+</svg>`
+},
+
+{
+name:"騎士",
+atk:20,
+skill:35,
+img:`data:image/svg+xml,
+<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>
+<rect width='120' height='120' fill='gray'/>
+<circle cx='60' cy='40' r='20' fill='silver'/>
+</svg>`
+}
+
+];
+
+const monsters=[
+
+{
+name:"スライム",
+hp:100,
+atk:8,
+img:`data:image/svg+xml,
+<svg xmlns='http://www.w3.org/2000/svg' width='140' height='120'>
+ellipse cx='70' cy='70' rx='60' ry='40' fill='lime'/>
+</svg>`
+},
+
+{
+name:"ゴブリン",
+hp:130,
+atk:12,
+img:`data:image/svg+xml,
+<svg xmlns='http://www.w3.org/2000/svg' width='140' height='120'>
+rect width='140' height='120' fill='green'/>
+</svg>`
+},
+
+{
+name:"ドラゴン",
+hp:200,
+atk:18,
+img:`data:image/svg+xml,
+<svg xmlns='http://www.w3.org/2000/svg' width='140' height='120'>
+rect width='140' height='120' fill='red'/>
+</svg>`
+}
+
+];
+
+let player=null
+let playerHP=100
+let stage=1
+let enemy
+
+function spawn(){
+
+enemy=JSON.parse(JSON.stringify(
+monsters[Math.floor(Math.random()*monsters.length)]
+))
+
+document.getElementById("enemy").src=enemy.img
+
+document.getElementById("stage").innerText=
+"ステージ "+stage+" : "+enemy.name
+
+updateHP()
+
+}
+
+spawn()
+
+function updateHP(){
+
+document.getElementById("php").style.width=playerHP+"%"
+document.getElementById("ehp").style.width=(enemy.hp/enemy.hpMax*100||100)+"%"
+
+}
+
+function gacha(){
+
+let c=chars[Math.floor(Math.random()*chars.length)]
+
+player=c
+
+document.getElementById("player").src=c.img
+
+document.getElementById("log").innerText=
+c.name+" を入手"
+
+save()
+
+}
+
+function ten(){
+
+let txt=""
+
+for(let i=0;i<10;i++){
+
+let c=chars[Math.floor(Math.random()*chars.length)]
+txt+=c.name+" "
+
+player=c
+
+}
+
+document.getElementById("player").src=player.img
+document.getElementById("log").innerText="10連: "+txt
+
+save()
+
+}
+
+function attack(){
+
+if(!player)return
+
+let p=document.getElementById("player")
+
+p.classList.add("attack")
+
+setTimeout(()=>{
+
+enemy.hp-=player.atk
+
+effect()
+
+if(enemy.hp<=0){
+
+stage++
+spawn()
+document.getElementById("log").innerText="撃破！"
+
+}else{
+
+counter()
+
+}
+
+p.classList.remove("attack")
+updateHP()
+
+},300)
+
+}
+
+function skill(){
+
+if(!player)return
+
+enemy.hp-=player.skill
+
+effect()
+
+document.getElementById("log").innerText=
+"スキル "+player.skill+" ダメージ"
+
+if(enemy.hp<=0){
+
+stage++
+spawn()
+
+}
+
+updateHP()
+
+}
+
+function counter(){
+
+let dmg=Math.floor(Math.random()*enemy.atk)+4
+playerHP-=dmg
+
+document.getElementById("log").innerText+=" / 反撃 "+dmg
+
+}
+
+function effect(){
+
+let e=document.createElement("div")
+
+e.className="effect"
+e.style.left="55%"
+e.style.top="40%"
+
+document.getElementById("battle").appendChild(e)
+
+setTimeout(()=>e.remove(),400)
+
+}
+
+function save(){
+
+localStorage.setItem("savePlayer",JSON.stringify(player))
+
+}
+
+function load(){
+
+let p=localStorage.getItem("savePlayer")
+
+if(p){
+
+player=JSON.parse(p)
+document.getElementById("player").src=player.img
+
+}
+
+}
+
+load()
+
+</script>
+
+</body>
+</html>
