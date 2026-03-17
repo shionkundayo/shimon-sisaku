@@ -2,14 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>ガチャRPG PRO</title>
+<title>ガチャ冒険RPG</title>
 
 <style>
 
 body{
 margin:0;
 font-family:sans-serif;
-background:linear-gradient(#141e30,#243b55);
+background:#1b2735;
 color:white;
 text-align:center;
 }
@@ -18,69 +18,57 @@ h1{
 margin:10px;
 }
 
-#battle{
-width:900px;
-height:420px;
-margin:auto;
-background:#111;
-border-radius:20px;
-position:relative;
-overflow:hidden;
+#map{
+display:grid;
+grid-template-columns:repeat(5,80px);
+grid-gap:5px;
+justify-content:center;
+margin:20px;
+}
+
+.tile{
+width:80px;
+height:80px;
+background:#2e4a62;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:28px;
+border-radius:10px;
 }
 
 .player{
-position:absolute;
-bottom:60px;
-left:150px;
-width:120px;
-transition:0.3s;
+background:#4caf50;
 }
 
 .enemy{
-position:absolute;
-bottom:60px;
-right:150px;
-width:140px;
+background:#b71c1c;
 }
 
-.attack{
-transform:translateX(140px);
-}
-
-.effect{
-position:absolute;
-width:120px;
-height:120px;
-background:radial-gradient(yellow,red,transparent);
-border-radius:50%;
-animation:boom 0.4s forwards;
-}
-
-@keyframes boom{
-0%{transform:scale(0.5);opacity:1;}
-100%{transform:scale(2);opacity:0;}
+.event{
+background:#f9a825;
 }
 
 button{
-padding:10px 20px;
-margin:5px;
+padding:8px 15px;
+margin:4px;
 border:none;
-border-radius:10px;
+border-radius:8px;
 background:gold;
-font-size:16px;
 cursor:pointer;
 }
 
-.panel{
-margin-top:10px;
+#battle{
+display:none;
+margin-top:20px;
 }
 
 .bar{
-width:250px;
-height:16px;
+width:200px;
+height:15px;
 background:#444;
-border-radius:10px;
 margin:auto;
+border-radius:10px;
 overflow:hidden;
 }
 
@@ -94,138 +82,171 @@ background:lime;
 
 <body>
 
-<h1>🎰 ガチャRPG PRO</h1>
-
-<div class="panel">
+<h1>🗺 冒険ガチャRPG</h1>
 
 <button onclick="gacha()">ガチャ</button>
-<button onclick="ten()">10連</button>
-<button onclick="attack()">攻撃</button>
-<button onclick="skill()">スキル</button>
+
+<div id="story">旅の始まり。魔王を倒す冒険へ！</div>
+
+<div id="map"></div>
+
+<div>
+
+<button onclick="move(0,-1)">↑</button><br>
+<button onclick="move(-1,0)">←</button>
+<button onclick="move(1,0)">→</button><br>
+<button onclick="move(0,1)">↓</button>
 
 </div>
 
 <div id="battle">
 
-<img id="player" class="player">
-<img id="enemy" class="enemy">
-
-</div>
-
-<div>
-
-プレイヤーHP
-<div class="bar"><div id="php" class="hp"></div></div>
+<h2>戦闘</h2>
 
 敵HP
 <div class="bar"><div id="ehp" class="hp"></div></div>
 
+<button onclick="attack()">攻撃</button>
+
 </div>
 
-<div id="stage"></div>
 <div id="log"></div>
 
 <script>
 
 const chars=[
-
-{
-name:"勇者",
-atk:22,
-skill:40,
-img:`data:image/svg+xml,
-<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>
-<rect width='120' height='120' fill='blue'/>
-<circle cx='60' cy='40' r='20' fill='peachpuff'/>
-<rect x='45' y='60' width='30' height='40' fill='white'/>
-</svg>`
-},
-
-{
-name:"魔法使い",
-atk:18,
-skill:50,
-img:`data:image/svg+xml,
-<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>
-<rect width='120' height='120' fill='purple'/>
-<circle cx='60' cy='40' r='20' fill='peachpuff'/>
-<polygon points='60,10 80,40 40,40' fill='black'/>
-</svg>`
-},
-
-{
-name:"騎士",
-atk:20,
-skill:35,
-img:`data:image/svg+xml,
-<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>
-<rect width='120' height='120' fill='gray'/>
-<circle cx='60' cy='40' r='20' fill='silver'/>
-</svg>`
-}
-
-];
-
-const monsters=[
-
-{
-name:"スライム",
-hp:100,
-atk:8,
-img:`data:image/svg+xml,
-<svg xmlns='http://www.w3.org/2000/svg' width='140' height='120'>
-ellipse cx='70' cy='70' rx='60' ry='40' fill='lime'/>
-</svg>`
-},
-
-{
-name:"ゴブリン",
-hp:130,
-atk:12,
-img:`data:image/svg+xml,
-<svg xmlns='http://www.w3.org/2000/svg' width='140' height='120'>
-rect width='140' height='120' fill='green'/>
-</svg>`
-},
-
-{
-name:"ドラゴン",
-hp:200,
-atk:18,
-img:`data:image/svg+xml,
-<svg xmlns='http://www.w3.org/2000/svg' width='140' height='120'>
-rect width='140' height='120' fill='red'/>
-</svg>`
-}
-
-];
+{name:"勇者",atk:20},
+{name:"魔法使い",atk:25},
+{name:"騎士",atk:18}
+]
 
 let player=null
-let playerHP=100
-let stage=1
-let enemy
 
-function spawn(){
+let mapSize=5
 
-enemy=JSON.parse(JSON.stringify(
-monsters[Math.floor(Math.random()*monsters.length)]
-))
+let playerPos={x:0,y:0}
 
-document.getElementById("enemy").src=enemy.img
+let enemyHP=0
 
-document.getElementById("stage").innerText=
-"ステージ "+stage+" : "+enemy.name
+let map=[]
+
+function generateMap(){
+
+map=[]
+
+for(let y=0;y<mapSize;y++){
+
+let row=[]
+
+for(let x=0;x<mapSize;x++){
+
+let type="."
+
+if(Math.random()<0.2) type="E"
+if(Math.random()<0.1) type="T"
+
+row.push(type)
+
+}
+
+map.push(row)
+
+}
+
+drawMap()
+
+}
+
+function drawMap(){
+
+let html=""
+
+for(let y=0;y<mapSize;y++){
+
+for(let x=0;x<mapSize;x++){
+
+let cls="tile"
+
+if(playerPos.x==x && playerPos.y==y) cls+=" player"
+
+if(map[y][x]=="E") cls+=" enemy"
+if(map[y][x]=="T") cls+=" event"
+
+html+=`<div class="${cls}"></div>`
+
+}
+
+}
+
+document.getElementById("map").innerHTML=html
+
+}
+
+function move(dx,dy){
+
+let nx=playerPos.x+dx
+let ny=playerPos.y+dy
+
+if(nx<0||ny<0||nx>=mapSize||ny>=mapSize)return
+
+playerPos.x=nx
+playerPos.y=ny
+
+let tile=map[ny][nx]
+
+if(tile=="E") startBattle()
+if(tile=="T") event()
+
+drawMap()
+
+}
+
+function startBattle(){
+
+enemyHP=80
+
+document.getElementById("battle").style.display="block"
 
 updateHP()
 
 }
 
-spawn()
+function attack(){
+
+if(!player){
+alert("ガチャで仲間を入手してください")
+return
+}
+
+enemyHP-=player.atk
+
+document.getElementById("log").innerText=
+player.name+" の攻撃 "+player.atk
+
+if(enemyHP<=0){
+
+document.getElementById("battle").style.display="none"
+
+document.getElementById("story").innerText=
+"モンスターを倒した！冒険は続く..."
+
+}
+
+updateHP()
+
+}
 
 function updateHP(){
 
-document.getElementById("php").style.width=playerHP+"%"
-document.getElementById("ehp").style.width=(enemy.hp/enemy.hpMax*100||100)+"%"
+document.getElementById("ehp").style.width=
+(enemyHP/80*100)+"%"
+
+}
+
+function event(){
+
+document.getElementById("story").innerText=
+"宝箱を見つけた！ガチャチケット入手！"
 
 }
 
@@ -235,133 +256,30 @@ let c=chars[Math.floor(Math.random()*chars.length)]
 
 player=c
 
-document.getElementById("player").src=c.img
-
 document.getElementById("log").innerText=
-c.name+" を入手"
+c.name+" を仲間にした"
 
 save()
-
-}
-
-function ten(){
-
-let txt=""
-
-for(let i=0;i<10;i++){
-
-let c=chars[Math.floor(Math.random()*chars.length)]
-txt+=c.name+" "
-
-player=c
-
-}
-
-document.getElementById("player").src=player.img
-document.getElementById("log").innerText="10連: "+txt
-
-save()
-
-}
-
-function attack(){
-
-if(!player)return
-
-let p=document.getElementById("player")
-
-p.classList.add("attack")
-
-setTimeout(()=>{
-
-enemy.hp-=player.atk
-
-effect()
-
-if(enemy.hp<=0){
-
-stage++
-spawn()
-document.getElementById("log").innerText="撃破！"
-
-}else{
-
-counter()
-
-}
-
-p.classList.remove("attack")
-updateHP()
-
-},300)
-
-}
-
-function skill(){
-
-if(!player)return
-
-enemy.hp-=player.skill
-
-effect()
-
-document.getElementById("log").innerText=
-"スキル "+player.skill+" ダメージ"
-
-if(enemy.hp<=0){
-
-stage++
-spawn()
-
-}
-
-updateHP()
-
-}
-
-function counter(){
-
-let dmg=Math.floor(Math.random()*enemy.atk)+4
-playerHP-=dmg
-
-document.getElementById("log").innerText+=" / 反撃 "+dmg
-
-}
-
-function effect(){
-
-let e=document.createElement("div")
-
-e.className="effect"
-e.style.left="55%"
-e.style.top="40%"
-
-document.getElementById("battle").appendChild(e)
-
-setTimeout(()=>e.remove(),400)
 
 }
 
 function save(){
 
-localStorage.setItem("savePlayer",JSON.stringify(player))
+localStorage.setItem("rpgPlayer",JSON.stringify(player))
 
 }
 
 function load(){
 
-let p=localStorage.getItem("savePlayer")
+let p=localStorage.getItem("rpgPlayer")
 
-if(p){
-
-player=JSON.parse(p)
-document.getElementById("player").src=player.img
-
-}
+if(p) player=JSON.parse(p)
 
 }
 
 load()
+
+generateMap()
 
 </script>
 
